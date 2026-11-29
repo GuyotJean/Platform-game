@@ -10,13 +10,31 @@ const restartBtn = document.getElementById('restart-btn');
 const mainMenu = document.getElementById('main-menu');
 const gameUi = document.getElementById('game-ui');
 const playBtn = document.getElementById('play-btn');
-const createAccountBtn = document.getElementById('create-account-btn');
-const usernameInput = document.getElementById('username-input');
-const welcomeMessage = document.getElementById('welcome-message');
-const playerNameDisplay = document.getElementById('player-name-display');
-const accountCreationDiv = document.getElementById('account-creation');
 const prevScoreDisplay = document.getElementById('prev-score-display');
 const menuBtn = document.getElementById('menu-btn');
+
+// Account & Auth UI Elements
+const welcomeBox = document.getElementById('welcome-box');
+const welcomeMessage = document.getElementById('welcome-message');
+const playerNameDisplay = document.getElementById('player-name-display');
+const logoutBtn = document.getElementById('logout-btn');
+
+const accountCreationDiv = document.getElementById('account-creation');
+const accountStepRequest = document.getElementById('account-step-request');
+const accountStepVerify = document.getElementById('account-step-verify');
+
+const usernameInput = document.getElementById('username-input');
+const emailInput = document.getElementById('email-input');
+const sendCodeBtn = document.getElementById('send-code-btn');
+
+const codeEmailTarget = document.getElementById('code-email-target');
+const codeInput = document.getElementById('code-input');
+const verifyCodeBtn = document.getElementById('verify-code-btn');
+const cancelVerifyBtn = document.getElementById('cancel-verify-btn');
+
+const accountFeedback = document.getElementById('account-feedback');
+const accountNotice = document.getElementById('account-notice');
+const rankingFeedback = document.getElementById('ranking-feedback');
 
 // Set the internal resolution of the canvas
 canvas.width = 800;
@@ -266,13 +284,41 @@ function endGame() {
     // Save the final score into localStorage so it persists across page reloads
     localStorage.setItem('gravityPrevScore', score);
 
-    // Also send the score to the backend for server-side storage
-    const username = localStorage.getItem('gravityUsername') || 'Anonymous';
-    fetch('/api/scores', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: username, score: score })
-    }).catch(err => console.warn('Could not save score to server:', err));
+    // Leaderboard score submission: only players with verified accounts can appear
+    const username = localStorage.getItem('gravityUsername');
+    if (!username) {
+        if (rankingFeedback) {
+            rankingFeedback.innerHTML = '⚠️ <em>No account linked. Create an account in the menu to join the Ranking!</em>';
+            rankingFeedback.classList.remove('hidden');
+        }
+    } else {
+        if (rankingFeedback) {
+            rankingFeedback.innerText = 'Submitting score...';
+            rankingFeedback.classList.remove('hidden');
+        }
+
+        fetch('/api/scores', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: username, score: score })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (rankingFeedback) {
+                if (data.id) {
+                    rankingFeedback.innerHTML = '🏆 <strong>Top 10 High Score recorded!</strong>';
+                } else if (data.message) {
+                    rankingFeedback.innerText = data.message;
+                } else if (data.error) {
+                    rankingFeedback.innerText = data.error;
+                }
+            }
+        })
+        .catch(err => {
+            console.warn('Could not save score to server:', err);
+            if (rankingFeedback) rankingFeedback.classList.add('hidden');
+        });
+    }
 }
 
 // --- Main Game Loop ---
@@ -419,35 +465,174 @@ menuBtn.addEventListener('click', () => {
     mainMenu.classList.remove('hidden'); // Show the main menu screen
 });
 
-// Allow pressing Enter in username input to create account
-usernameInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-        createAccountBtn.click();
-    }
-});
+// --- Account & Verification State Management ---
 
-// When the user clicks the button to create their account/username
-createAccountBtn.addEventListener('click', () => {
-    // Get the value typed in the input box, trimming extra spaces
-    const name = usernameInput.value.trim();
-    if (name) {
-        // Save the username to the browser's local storage
-        localStorage.setItem('gravityUsername', name);
-        // Hide the input form
-        accountCreationDiv.classList.add('hidden');
-        // Show the personalized welcome message
-        welcomeMessage.classList.remove('hidden');
-        // Update the span to show their name
-        playerNameDisplay.innerText = name;
+function showAccountFeedback(message, type = 'error') {
+    if (!accountFeedback) return;
+    accountFeedback.innerText = message;
+    accountFeedback.className = `feedback-text ${type}`;
+    accountFeedback.classList.remove('hidden');
+}
 
-        // Register the player name on the backend
-        fetch('/api/players', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name })
-        }).catch(err => console.warn('Could not register player on server:', err));
-    }
-});
+function clearAccountFeedback() {
+    if (!accountFeedback) return;
+    accountFeedback.innerText = '';
+    accountFeedback.className = 'feedback-text hidden';
+}
+
+function setLoggedInState(name) {
+    if (accountCreationDiv) accountCreationDiv.classList.add('hidden');
+    if (accountNotice) accountNotice.classList.add('hidden');
+    if (welcomeBox) welcomeBox.classList.remove('hidden');
+    if (playerNameDisplay) playerNameDisplay.innerText = name;
+    clearAccountFeedback();
+}
+
+function setLoggedOutState() {
+    if (welcomeBox) welcomeBox.classList.add('hidden');
+    if (accountCreationDiv) accountCreationDiv.classList.remove('hidden');
+    if (accountStepRequest) accountStepRequest.classList.remove('hidden');
+    if (accountStepVerify) accountStepVerify.classList.add('hidden');
+    if (accountNotice) accountNotice.classList.remove('hidden');
+    if (usernameInput) usernameInput.value = '';
+    if (emailInput) emailInput.value = '';
+    if (codeInput) codeInput.value = '';
+    clearAccountFeedback();
+}
+
+// 1. Send Verification Code
+if (sendCodeBtn) {
+    sendCodeBtn.addEventListener('click', async () => {
+        clearAccountFeedback();
+        const name = usernameInput.value.trim();
+        const email = emailInput.value.trim();
+
+        if (!name || name.length < 2) {
+            showAccountFeedback('Username must be at least 2 characters long.', 'error');
+            usernameInput.focus();
+            return;
+        }
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!email || !emailRegex.test(email)) {
+            showAccountFeedback('Please enter a valid email address.', 'error');
+            emailInput.focus();
+            return;
+        }
+
+        sendCodeBtn.disabled = true;
+        sendCodeBtn.innerText = 'Sending code...';
+
+        try {
+            const res = await fetch('/api/auth/send-code', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email })
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                showAccountFeedback(data.error || 'Failed to send code.', 'error');
+                sendCodeBtn.disabled = false;
+                sendCodeBtn.innerText = 'Send Verification Code';
+                return;
+            }
+
+            codeEmailTarget.innerText = email;
+            accountStepRequest.classList.add('hidden');
+            accountStepVerify.classList.remove('hidden');
+            showAccountFeedback(data.message || 'Verification code sent!', 'success');
+            codeInput.value = '';
+            codeInput.focus();
+        } catch (err) {
+            showAccountFeedback('Server unreachable. Please check backend status.', 'error');
+        } finally {
+            sendCodeBtn.disabled = false;
+            sendCodeBtn.innerText = 'Send Verification Code';
+        }
+    });
+}
+
+// Enter key shortcuts
+if (usernameInput) {
+    usernameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') emailInput.focus();
+    });
+}
+if (emailInput) {
+    emailInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') sendCodeBtn.click();
+    });
+}
+
+// 2. Verify Code & Register
+if (verifyCodeBtn) {
+    verifyCodeBtn.addEventListener('click', async () => {
+        clearAccountFeedback();
+        const name = usernameInput.value.trim();
+        const email = emailInput.value.trim();
+        const code = codeInput.value.trim();
+
+        if (!code || code.length !== 6) {
+            showAccountFeedback('Please enter the 6-digit code.', 'error');
+            codeInput.focus();
+            return;
+        }
+
+        verifyCodeBtn.disabled = true;
+        verifyCodeBtn.innerText = 'Verifying...';
+
+        try {
+            const res = await fetch('/api/auth/verify-code', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, code })
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                showAccountFeedback(data.error || 'Verification failed.', 'error');
+                verifyCodeBtn.disabled = false;
+                verifyCodeBtn.innerText = 'Confirm';
+                return;
+            }
+
+            localStorage.setItem('gravityUsername', data.name);
+            localStorage.setItem('gravityEmail', data.email);
+            setLoggedInState(data.name);
+        } catch (err) {
+            showAccountFeedback('Server unreachable. Please check connection.', 'error');
+        } finally {
+            verifyCodeBtn.disabled = false;
+            verifyCodeBtn.innerText = 'Confirm';
+        }
+    });
+}
+
+if (codeInput) {
+    codeInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') verifyCodeBtn.click();
+    });
+}
+
+// 3. Cancel Verification / Change Email
+if (cancelVerifyBtn) {
+    cancelVerifyBtn.addEventListener('click', () => {
+        clearAccountFeedback();
+        accountStepVerify.classList.add('hidden');
+        accountStepRequest.classList.remove('hidden');
+        codeInput.value = '';
+    });
+}
+
+// 4. Log out / Switch Account
+if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+        localStorage.removeItem('gravityUsername');
+        localStorage.removeItem('gravityEmail');
+        setLoggedOutState();
+    });
+}
 
 // When the 'Play' button is clicked from the main menu
 playBtn.addEventListener('click', () => {
@@ -457,22 +642,29 @@ playBtn.addEventListener('click', () => {
 });
 
 // --- App Entry Point ---
-// This runs exactly once when the web page finishes loading
-window.onload = () => {
-    // Check if the user has a saved username from a previous visit
+window.onload = async () => {
     const savedName = localStorage.getItem('gravityUsername');
     if (savedName) {
-        // If they do, skip the account creation form and welcome them back
-        accountCreationDiv.classList.add('hidden');
-        welcomeMessage.classList.remove('hidden');
-        playerNameDisplay.innerText = savedName;
+        try {
+            // Verify that this account still exists in the database
+            const res = await fetch(`/api/players/check/${encodeURIComponent(savedName)}`);
+            const data = await res.json();
+            if (data.exists) {
+                setLoggedInState(savedName);
+            } else {
+                localStorage.removeItem('gravityUsername');
+                localStorage.removeItem('gravityEmail');
+                setLoggedOutState();
+            }
+        } catch {
+            setLoggedInState(savedName);
+        }
+    } else {
+        setLoggedOutState();
     }
 
-    // Check if they have a saved high score from a previous visit
     const prevScore = localStorage.getItem('gravityPrevScore');
     if (prevScore) {
-        // Update the main menu to show their last score
         prevScoreDisplay.innerText = prevScore;
     }
-
 };

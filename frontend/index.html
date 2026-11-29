@@ -15,11 +15,37 @@
                 <h1>Neon Gravity</h1>
                 
                 <div class="menu-account">
-                    <p id="welcome-message" class="hidden">Welcome back, <span id="player-name-display">Player</span>!</p>
-                    <div id="account-creation">
-                        <input type="text" id="username-input" placeholder="Enter username..." maxlength="15">
-                        <button id="create-account-btn" class="secondary-btn">Create Account</button>
+                    <!-- Logged in state -->
+                    <div id="welcome-box" class="hidden">
+                        <p id="welcome-message">Welcome back, <span id="player-name-display">Player</span>! 🎮</p>
+                        <button id="logout-btn" class="link-btn">Switch / Log out</button>
                     </div>
+
+                    <!-- Account creation & email verification -->
+                    <div id="account-creation">
+                        <!-- Step 1: Request Code -->
+                        <div id="account-step-request">
+                            <div class="account-inputs">
+                                <input type="text" id="username-input" placeholder="Choose username..." maxlength="25">
+                                <input type="email" id="email-input" placeholder="Enter your email...">
+                            </div>
+                            <button id="send-code-btn" class="secondary-btn">Send Verification Code</button>
+                        </div>
+
+                        <!-- Step 2: Confirm Code -->
+                        <div id="account-step-verify" class="hidden">
+                            <p class="step-hint">Code sent to: <strong id="code-email-target"></strong></p>
+                            <div class="account-inputs code-row">
+                                <input type="text" id="code-input" placeholder="6-digit code" maxlength="6">
+                                <button id="verify-code-btn" class="primary-btn">Confirm</button>
+                            </div>
+                            <button id="cancel-verify-btn" class="link-btn">← Change email / username</button>
+                        </div>
+
+                        <p id="account-feedback" class="feedback-text hidden"></p>
+                    </div>
+
+                    <p id="account-notice" class="account-notice">🔒 A verified account is required to be listed on the Ranking.</p>
                 </div>
                 
                 <div class="menu-score">
@@ -40,7 +66,8 @@
 
             <div id="game-over" class="hidden overlay-panel">
                 <h2>Game Over!</h2>
-                <p>You fell into the void.</p>
+                <p id="game-over-cause">You fell into the void.</p>
+                <p id="ranking-feedback" class="ranking-feedback hidden"></p>
                 <div style="display: flex; gap: 10px; justify-content: center;">
                     <button id="restart-btn" class="primary-btn">Try Again</button>
                     <button id="menu-btn" class="secondary-btn">Menu</button>

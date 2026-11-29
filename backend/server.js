@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const pool = require('./db');
+const { sendVerificationEmail } = require('./mailer');
 
 const app = express();
 const PORT = 3000;
@@ -11,34 +12,141 @@ app.use(express.json());
 // Serve all static files from the frontend folder
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
 
+// ── Email Regex ──────────────────────────────────────────────────────────────
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 // ── API Routes ──────────────────────────────────────────────────────────────
 
-// POST /api/players  →  Register a player name
-app.post('/api/players', async (req, res) => {
-    const { name } = req.body;
-    if (!name || typeof name !== 'string') {
-        return res.status(400).json({ error: 'Name is required' });
+// POST /api/auth/send-code  →  Validate credentials and send a 6-digit verification code
+app.post('/api/auth/send-code', async (req, res) => {
+    const { name, email } = req.body;
+
+    if (!name || typeof name !== 'string' || name.trim().length < 2) {
+        return res.status(400).json({ error: 'Username must be at least 2 characters long.' });
+    }
+    if (name.trim().length > 30) {
+        return res.status(400).json({ error: 'Username cannot exceed 30 characters.' });
+    }
+    if (!email || typeof email !== 'string' || !EMAIL_REGEX.test(email.trim())) {
+        return res.status(400).json({ error: 'Please provide a valid email address.' });
     }
 
-    const trimmed = name.trim();
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim().toLowerCase();
 
     try {
-        // Insert or ignore if the name already exists (UNIQUE constraint)
+        // 1. Check if username is already taken
+        const [existingName] = await pool.execute(
+            'SELECT id FROM players WHERE LOWER(name) = ?',
+            [trimmedName.toLowerCase()]
+        );
+        if (existingName.length > 0) {
+            return res.status(409).json({ error: 'This username is already taken. Please choose another.' });
+        }
+
+        // 2. Check if email is already registered
+        const [existingEmail] = await pool.execute(
+            'SELECT id FROM players WHERE LOWER(email) = ?',
+            [trimmedEmail]
+        );
+        if (existingEmail.length > 0) {
+            return res.status(409).json({ error: 'An account with this email already exists.' });
+        }
+
+        // 3. Generate 6-digit verification code
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+        // 4. Clean up any previous codes for this email and save new one
+        await pool.execute('DELETE FROM email_verifications WHERE LOWER(email) = ?', [trimmedEmail]);
         await pool.execute(
-            'INSERT IGNORE INTO players (name) VALUES (?)',
-            [trimmed]
+            'INSERT INTO email_verifications (email, code, expires_at) VALUES (?, ?, ?)',
+            [trimmedEmail, code, expiresAt]
         );
 
-        // Retrieve the player row
-        const [rows] = await pool.execute(
-            'SELECT * FROM players WHERE name = ?',
-            [trimmed]
-        );
+        // 5. Send verification email (and logs to terminal)
+        await sendVerificationEmail(trimmedEmail, code);
 
-        console.log(`[players] Registered / found: "${trimmed}"`);
-        res.status(201).json(rows[0]);
+        res.json({
+            success: true,
+            message: `Verification code sent to ${trimmedEmail}!`
+        });
     } catch (err) {
-        console.error('[players] Error:', err.message);
+        console.error('[auth/send-code] Error:', err.message);
+        res.status(500).json({ error: 'Internal server error. Please try again.' });
+    }
+});
+
+// POST /api/auth/verify-code  →  Verify code and finalize account creation
+app.post('/api/auth/verify-code', async (req, res) => {
+    const { name, email, code } = req.body;
+
+    if (!name || !email || !code) {
+        return res.status(400).json({ error: 'Name, email, and verification code are required.' });
+    }
+
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim().toLowerCase();
+    const trimmedCode = String(code).trim();
+
+    try {
+        // 1. Validate code from email_verifications
+        const [codeRows] = await pool.execute(
+            'SELECT * FROM email_verifications WHERE LOWER(email) = ? AND code = ? AND expires_at > NOW() ORDER BY id DESC LIMIT 1',
+            [trimmedEmail, trimmedCode]
+        );
+
+        if (codeRows.length === 0) {
+            return res.status(400).json({ error: 'Invalid or expired verification code. Please request a new one.' });
+        }
+
+        // 2. Verify username or email hasn't been taken in the meantime
+        const [existing] = await pool.execute(
+            'SELECT id FROM players WHERE LOWER(name) = ? OR LOWER(email) = ?',
+            [trimmedName.toLowerCase(), trimmedEmail]
+        );
+        if (existing.length > 0) {
+            return res.status(409).json({ error: 'Username or email already in use.' });
+        }
+
+        // 3. Create the player account
+        const [insertResult] = await pool.execute(
+            'INSERT INTO players (name, email) VALUES (?, ?)',
+            [trimmedName, trimmedEmail]
+        );
+
+        // 4. Delete used verification codes
+        await pool.execute('DELETE FROM email_verifications WHERE LOWER(email) = ?', [trimmedEmail]);
+
+        console.log(`[auth] Account successfully verified and created: "${trimmedName}" (${trimmedEmail})`);
+
+        res.status(201).json({
+            id: insertResult.insertId,
+            name: trimmedName,
+            email: trimmedEmail
+        });
+    } catch (err) {
+        console.error('[auth/verify-code] Error:', err.message);
+        res.status(500).json({ error: 'Internal server error. Please try again.' });
+    }
+});
+
+// GET /api/players/check/:name  →  Check if a player account exists
+app.get('/api/players/check/:name', async (req, res) => {
+    const name = (req.params.name || '').trim();
+    if (!name) return res.status(400).json({ error: 'Name is required' });
+
+    try {
+        const [rows] = await pool.execute(
+            'SELECT id, name FROM players WHERE LOWER(name) = ?',
+            [name.toLowerCase()]
+        );
+        if (rows.length === 0) {
+            return res.status(404).json({ exists: false });
+        }
+        res.json({ exists: true, player: rows[0] });
+    } catch (err) {
+        console.error('[players/check] Error:', err.message);
         res.status(500).json({ error: 'Database error' });
     }
 });
@@ -46,7 +154,7 @@ app.post('/api/players', async (req, res) => {
 // GET /api/players  →  List all registered players
 app.get('/api/players', async (req, res) => {
     try {
-        const [rows] = await pool.execute('SELECT * FROM players ORDER BY id');
+        const [rows] = await pool.execute('SELECT id, name, created_at FROM players ORDER BY id');
         res.json(rows);
     } catch (err) {
         console.error('[players] Error:', err.message);
@@ -54,7 +162,7 @@ app.get('/api/players', async (req, res) => {
     }
 });
 
-// POST /api/scores  →  Save a score entry, keep only top 10
+// POST /api/scores  →  Save a score entry ONLY for verified accounts, keep top 10
 app.post('/api/scores', async (req, res) => {
     const { name, score } = req.body;
     if (!name || score === undefined) {
@@ -64,7 +172,27 @@ app.post('/api/scores', async (req, res) => {
     const playerName = String(name).trim();
     const playerScore = Number(score);
 
+    if (isNaN(playerScore) || playerScore < 0) {
+        return res.status(400).json({ error: 'Invalid score value' });
+    }
+
     try {
+        // ENFORCE: Only players with an existing account can appear on the ranking
+        const [playerRows] = await pool.execute(
+            'SELECT id, name FROM players WHERE LOWER(name) = ?',
+            [playerName.toLowerCase()]
+        );
+
+        if (playerRows.length === 0) {
+            console.log(`[scores] Rejected score for "${playerName}" — no verified account`);
+            return res.status(403).json({
+                error: 'You must have a verified account to appear on the ranking.',
+                requiresAccount: true
+            });
+        }
+
+        const canonicalName = playerRows[0].name;
+
         // Check if this score is high enough to enter the top 10
         const [countRows] = await pool.execute('SELECT COUNT(*) AS total FROM scores');
         const total = countRows[0].total;
@@ -78,7 +206,7 @@ app.post('/api/scores', async (req, res) => {
 
             // If the new score isn't higher than the current lowest, don't insert
             if (playerScore <= minScore) {
-                console.log(`[scores] ${playerName} scored ${playerScore} — not in top 10`);
+                console.log(`[scores] ${canonicalName} scored ${playerScore} — not in top 10`);
                 return res.status(200).json({
                     message: 'Score not high enough for top 10',
                     score: playerScore
@@ -89,16 +217,16 @@ app.post('/api/scores', async (req, res) => {
         // Insert the new score
         const [result] = await pool.execute(
             'INSERT INTO scores (name, score) VALUES (?, ?)',
-            [playerName, playerScore]
+            [canonicalName, playerScore]
         );
 
         const entry = {
             id: result.insertId,
-            name: playerName,
+            name: canonicalName,
             score: playerScore
         };
 
-        console.log(`[scores] ${playerName} scored ${playerScore}`);
+        console.log(`[scores] ${canonicalName} scored ${playerScore} (Leaderboard updated)`);
 
         // Prune: keep only the top 10 scores
         await pool.execute(`
@@ -117,12 +245,16 @@ app.post('/api/scores', async (req, res) => {
     }
 });
 
-// GET /api/scores  →  Return the top 10 scores, highest first
+// GET /api/scores  →  Return the top 10 scores (only verified players), highest first
 app.get('/api/scores', async (req, res) => {
     try {
-        const [rows] = await pool.execute(
-            'SELECT * FROM scores ORDER BY score DESC LIMIT 10'
-        );
+        const [rows] = await pool.execute(`
+            SELECT s.id, s.name, s.score, s.played_at
+            FROM scores s
+            INNER JOIN players p ON LOWER(s.name) = LOWER(p.name)
+            ORDER BY s.score DESC
+            LIMIT 10
+        `);
         res.json(rows);
     } catch (err) {
         console.error('[scores] Error:', err.message);
@@ -138,7 +270,7 @@ app.get('*', (req, res) => {
 // ── Start server ─────────────────────────────────────────────────────────────
 app.listen(PORT, async () => {
     try {
-        // Test the database connection on startup
+        // Test database connection on startup
         await pool.execute('SELECT 1');
         console.log('✓ Connected to MySQL database');
     } catch (err) {

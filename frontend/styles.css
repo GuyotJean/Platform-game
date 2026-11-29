@@ -139,25 +139,113 @@ p {
     box-shadow: 0 0 20px var(--neon-pink);
 }
 
-#username-input {
-    background: rgba(0,0,0,0.5);
-    border: 1px solid #555;
-    color: #fff;
-    padding: 10px;
-    border-radius: 4px;
-    font-family: inherit;
-    font-size: 1rem;
-    margin-right: 10px;
-    outline: none;
+.account-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
 }
 
-#username-input:focus {
+#username-input, #email-input, #code-input {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid #555;
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    outline: none;
+    width: 260px;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#code-input {
+    letter-spacing: 5px;
+    font-size: 1.25rem;
+    text-align: center;
+    font-weight: bold;
+    width: 150px;
+}
+
+#username-input:focus, #email-input:focus, #code-input:focus {
     border-color: var(--accent);
-    box-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+    box-shadow: 0 0 12px rgba(0, 255, 204, 0.5);
+}
+
+.code-row {
+    flex-direction: row;
+    justify-content: center;
+    gap: 10px;
+}
+
+.step-hint {
+    font-size: 0.85rem;
+    color: #a0aec0;
+    margin: 5px 0 12px 0;
+}
+
+.step-hint strong {
+    color: var(--accent);
+}
+
+.link-btn {
+    background: none;
+    border: none;
+    color: #8892b0;
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: 0.82rem;
+    padding: 4px 8px;
+    margin-top: 6px;
+    transition: color 0.2s;
+    font-family: inherit;
+    display: inline-block;
+}
+
+.link-btn:hover {
+    color: var(--accent);
+}
+
+.feedback-text {
+    font-size: 0.85rem;
+    margin: 8px 0 0 0;
+    padding: 8px 12px;
+    border-radius: 4px;
+    display: block;
+    max-width: 320px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.4;
+}
+
+.feedback-text.error {
+    color: #ff4757;
+    background: rgba(255, 71, 87, 0.15);
+    border: 1px solid rgba(255, 71, 87, 0.4);
+}
+
+.feedback-text.success {
+    color: var(--accent);
+    background: rgba(0, 255, 204, 0.15);
+    border: 1px solid rgba(0, 255, 204, 0.4);
+}
+
+.account-notice {
+    font-size: 0.78rem;
+    color: #8892b0;
+    margin: 8px 0 0 0;
+}
+
+.ranking-feedback {
+    font-size: 0.95rem;
+    margin: 10px 0 16px 0;
+    color: #ffb86c;
 }
 
 .menu-account, .menu-score {
-    margin: 20px 0;
+    margin: 15px 0;
 }
 
 /* ── Menu Buttons ──────────────────────────── */
