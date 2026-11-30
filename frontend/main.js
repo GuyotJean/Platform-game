@@ -13,28 +13,46 @@ const playBtn = document.getElementById('play-btn');
 const prevScoreDisplay = document.getElementById('prev-score-display');
 const menuBtn = document.getElementById('menu-btn');
 
-// Account & Auth UI Elements
-const welcomeBox = document.getElementById('welcome-box');
-const welcomeMessage = document.getElementById('welcome-message');
+// Account & Status Elements
+const userStatusContainer = document.getElementById('user-status-container');
+const userConnectedBadge = document.getElementById('user-connected-badge');
 const playerNameDisplay = document.getElementById('player-name-display');
 const logoutBtn = document.getElementById('logout-btn');
+const userGuestBadge = document.getElementById('user-guest-badge');
 
-const accountCreationDiv = document.getElementById('account-creation');
-const accountStepRequest = document.getElementById('account-step-request');
-const accountStepVerify = document.getElementById('account-step-verify');
-
-const usernameInput = document.getElementById('username-input');
-const emailInput = document.getElementById('email-input');
-const sendCodeBtn = document.getElementById('send-code-btn');
-
-const codeEmailTarget = document.getElementById('code-email-target');
-const codeInput = document.getElementById('code-input');
-const verifyCodeBtn = document.getElementById('verify-code-btn');
-const cancelVerifyBtn = document.getElementById('cancel-verify-btn');
-
-const accountFeedback = document.getElementById('account-feedback');
-const accountNotice = document.getElementById('account-notice');
+// Navigation & Auth Buttons
+const authButtonsGroup = document.getElementById('auth-buttons-group');
+const btnOpenRegister = document.getElementById('btn-open-register');
+const btnOpenConnect = document.getElementById('btn-open-connect');
 const rankingFeedback = document.getElementById('ranking-feedback');
+
+// Register Modal Elements
+const modalRegister = document.getElementById('modal-register');
+const btnCloseRegister = document.getElementById('btn-close-register');
+const registerStep1 = document.getElementById('register-step-1');
+const registerStep2 = document.getElementById('register-step-2');
+const registerUsernameInput = document.getElementById('register-username-input');
+const registerEmailInput = document.getElementById('register-email-input');
+const registerSendCodeBtn = document.getElementById('register-send-code-btn');
+const registerEmailTarget = document.getElementById('register-email-target');
+const registerCodeInput = document.getElementById('register-code-input');
+const registerVerifyCodeBtn = document.getElementById('register-verify-code-btn');
+const registerBackBtn = document.getElementById('register-back-btn');
+const registerFeedback = document.getElementById('register-feedback');
+
+// Connect Modal Elements
+const modalConnect = document.getElementById('modal-connect');
+const btnCloseConnect = document.getElementById('btn-close-connect');
+const connectStep1 = document.getElementById('connect-step-1');
+const connectStep2 = document.getElementById('connect-step-2');
+const connectIdentifierInput = document.getElementById('connect-identifier-input');
+const connectLegacyEmailInput = document.getElementById('connect-legacy-email-input');
+const connectSendCodeBtn = document.getElementById('connect-send-code-btn');
+const connectEmailTarget = document.getElementById('connect-email-target');
+const connectCodeInput = document.getElementById('connect-code-input');
+const connectVerifyCodeBtn = document.getElementById('connect-verify-code-btn');
+const connectBackBtn = document.getElementById('connect-back-btn');
+const connectFeedback = document.getElementById('connect-feedback');
 
 // Set the internal resolution of the canvas
 canvas.width = 800;
@@ -465,63 +483,116 @@ menuBtn.addEventListener('click', () => {
     mainMenu.classList.remove('hidden'); // Show the main menu screen
 });
 
-// --- Account & Verification State Management ---
+// --- Account & Auth State Management ---
 
-function showAccountFeedback(message, type = 'error') {
-    if (!accountFeedback) return;
-    accountFeedback.innerText = message;
-    accountFeedback.className = `feedback-text ${type}`;
-    accountFeedback.classList.remove('hidden');
+function showFeedback(el, message, type = 'error') {
+    if (!el) return;
+    el.innerText = message;
+    el.className = `feedback-text ${type}`;
+    el.classList.remove('hidden');
 }
 
-function clearAccountFeedback() {
-    if (!accountFeedback) return;
-    accountFeedback.innerText = '';
-    accountFeedback.className = 'feedback-text hidden';
+function clearFeedback(el) {
+    if (!el) return;
+    el.innerText = '';
+    el.className = 'feedback-text hidden';
 }
 
-function setLoggedInState(name) {
-    if (accountCreationDiv) accountCreationDiv.classList.add('hidden');
-    if (accountNotice) accountNotice.classList.add('hidden');
-    if (welcomeBox) welcomeBox.classList.remove('hidden');
+function setConnectedState(name) {
+    if (userConnectedBadge) userConnectedBadge.classList.remove('hidden');
+    if (userGuestBadge) userGuestBadge.classList.add('hidden');
     if (playerNameDisplay) playerNameDisplay.innerText = name;
-    clearAccountFeedback();
+    if (authButtonsGroup) authButtonsGroup.classList.add('hidden');
 }
 
-function setLoggedOutState() {
-    if (welcomeBox) welcomeBox.classList.add('hidden');
-    if (accountCreationDiv) accountCreationDiv.classList.remove('hidden');
-    if (accountStepRequest) accountStepRequest.classList.remove('hidden');
-    if (accountStepVerify) accountStepVerify.classList.add('hidden');
-    if (accountNotice) accountNotice.classList.remove('hidden');
-    if (usernameInput) usernameInput.value = '';
-    if (emailInput) emailInput.value = '';
-    if (codeInput) codeInput.value = '';
-    clearAccountFeedback();
+function setDisconnectedState() {
+    if (userConnectedBadge) userConnectedBadge.classList.add('hidden');
+    if (userGuestBadge) userGuestBadge.classList.remove('hidden');
+    if (authButtonsGroup) authButtonsGroup.classList.remove('hidden');
+    if (playerNameDisplay) playerNameDisplay.innerText = '';
 }
 
-// 1. Send Verification Code
-if (sendCodeBtn) {
-    sendCodeBtn.addEventListener('click', async () => {
-        clearAccountFeedback();
-        const name = usernameInput.value.trim();
-        const email = emailInput.value.trim();
+// ── Modal Open / Close Handlers ─────────────────────────────────────────────
+
+// Open Create Account Modal
+if (btnOpenRegister) {
+    btnOpenRegister.addEventListener('click', () => {
+        if (modalRegister) {
+            modalRegister.classList.remove('hidden');
+            registerStep1.classList.remove('hidden');
+            registerStep2.classList.add('hidden');
+            clearFeedback(registerFeedback);
+            if (registerUsernameInput) registerUsernameInput.focus();
+        }
+    });
+}
+
+// Close Create Account Modal
+if (btnCloseRegister) {
+    btnCloseRegister.addEventListener('click', () => {
+        if (modalRegister) modalRegister.classList.add('hidden');
+    });
+}
+
+// Open Connect Modal
+if (btnOpenConnect) {
+    btnOpenConnect.addEventListener('click', () => {
+        if (modalConnect) {
+            modalConnect.classList.remove('hidden');
+            connectStep1.classList.remove('hidden');
+            connectStep2.classList.add('hidden');
+            if (connectLegacyEmailInput) connectLegacyEmailInput.classList.add('hidden');
+            clearFeedback(connectFeedback);
+            if (connectIdentifierInput) connectIdentifierInput.focus();
+        }
+    });
+}
+
+// Close Connect Modal
+if (btnCloseConnect) {
+    btnCloseConnect.addEventListener('click', () => {
+        if (modalConnect) modalConnect.classList.add('hidden');
+    });
+}
+
+// Close modals when clicking backdrop
+window.addEventListener('click', (e) => {
+    if (e.target === modalRegister) modalRegister.classList.add('hidden');
+    if (e.target === modalConnect) modalConnect.classList.add('hidden');
+});
+
+// Close modals with Escape key
+window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        if (modalRegister && !modalRegister.classList.contains('hidden')) modalRegister.classList.add('hidden');
+        if (modalConnect && !modalConnect.classList.contains('hidden')) modalConnect.classList.add('hidden');
+    }
+});
+
+// ── Register Flow ───────────────────────────────────────────────────────────
+
+// Step 1: Send registration code
+if (registerSendCodeBtn) {
+    registerSendCodeBtn.addEventListener('click', async () => {
+        clearFeedback(registerFeedback);
+        const name = (registerUsernameInput.value || '').trim();
+        const email = (registerEmailInput.value || '').trim();
 
         if (!name || name.length < 2) {
-            showAccountFeedback('Username must be at least 2 characters long.', 'error');
-            usernameInput.focus();
+            showFeedback(registerFeedback, 'Username must be at least 2 characters long.', 'error');
+            registerUsernameInput.focus();
             return;
         }
 
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!email || !emailRegex.test(email)) {
-            showAccountFeedback('Please enter a valid email address.', 'error');
-            emailInput.focus();
+            showFeedback(registerFeedback, 'Please enter a valid email address.', 'error');
+            registerEmailInput.focus();
             return;
         }
 
-        sendCodeBtn.disabled = true;
-        sendCodeBtn.innerText = 'Sending code...';
+        registerSendCodeBtn.disabled = true;
+        registerSendCodeBtn.innerText = 'Sending code...';
 
         try {
             const res = await fetch('/api/auth/send-code', {
@@ -532,55 +603,52 @@ if (sendCodeBtn) {
             const data = await res.json();
 
             if (!res.ok) {
-                showAccountFeedback(data.error || 'Failed to send code.', 'error');
-                sendCodeBtn.disabled = false;
-                sendCodeBtn.innerText = 'Send Verification Code';
+                showFeedback(registerFeedback, data.error || 'Failed to send verification code.', 'error');
                 return;
             }
 
-            codeEmailTarget.innerText = email;
-            accountStepRequest.classList.add('hidden');
-            accountStepVerify.classList.remove('hidden');
-            showAccountFeedback(data.message || 'Verification code sent!', 'success');
-            codeInput.value = '';
-            codeInput.focus();
+            registerEmailTarget.innerText = email;
+            registerStep1.classList.add('hidden');
+            registerStep2.classList.remove('hidden');
+            showFeedback(registerFeedback, data.message || 'Verification code sent!', 'success');
+            registerCodeInput.value = '';
+            registerCodeInput.focus();
         } catch (err) {
-            showAccountFeedback('Server unreachable. Please check backend status.', 'error');
+            showFeedback(registerFeedback, 'Server unreachable. Please check backend status.', 'error');
         } finally {
-            sendCodeBtn.disabled = false;
-            sendCodeBtn.innerText = 'Send Verification Code';
+            registerSendCodeBtn.disabled = false;
+            registerSendCodeBtn.innerText = 'Send Verification Code';
         }
     });
 }
 
-// Enter key shortcuts
-if (usernameInput) {
-    usernameInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') emailInput.focus();
+if (registerUsernameInput) {
+    registerUsernameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') registerEmailInput.focus();
     });
 }
-if (emailInput) {
-    emailInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') sendCodeBtn.click();
+if (registerEmailInput) {
+    registerEmailInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') registerSendCodeBtn.click();
     });
 }
 
-// 2. Verify Code & Register
-if (verifyCodeBtn) {
-    verifyCodeBtn.addEventListener('click', async () => {
-        clearAccountFeedback();
-        const name = usernameInput.value.trim();
-        const email = emailInput.value.trim();
-        const code = codeInput.value.trim();
+// Step 2: Confirm registration code
+if (registerVerifyCodeBtn) {
+    registerVerifyCodeBtn.addEventListener('click', async () => {
+        clearFeedback(registerFeedback);
+        const name = (registerUsernameInput.value || '').trim();
+        const email = (registerEmailInput.value || '').trim();
+        const code = (registerCodeInput.value || '').trim();
 
         if (!code || code.length !== 6) {
-            showAccountFeedback('Please enter the 6-digit code.', 'error');
-            codeInput.focus();
+            showFeedback(registerFeedback, 'Please enter the 6-digit code.', 'error');
+            registerCodeInput.focus();
             return;
         }
 
-        verifyCodeBtn.disabled = true;
-        verifyCodeBtn.innerText = 'Verifying...';
+        registerVerifyCodeBtn.disabled = true;
+        registerVerifyCodeBtn.innerText = 'Verifying...';
 
         try {
             const res = await fetch('/api/auth/verify-code', {
@@ -591,76 +659,205 @@ if (verifyCodeBtn) {
             const data = await res.json();
 
             if (!res.ok) {
-                showAccountFeedback(data.error || 'Verification failed.', 'error');
-                verifyCodeBtn.disabled = false;
-                verifyCodeBtn.innerText = 'Confirm';
+                showFeedback(registerFeedback, data.error || 'Verification failed.', 'error');
                 return;
             }
 
             localStorage.setItem('gravityUsername', data.name);
             localStorage.setItem('gravityEmail', data.email);
-            setLoggedInState(data.name);
+            setConnectedState(data.name);
+
+            // Close modal after success
+            modalRegister.classList.add('hidden');
         } catch (err) {
-            showAccountFeedback('Server unreachable. Please check connection.', 'error');
+            showFeedback(registerFeedback, 'Server unreachable. Please check connection.', 'error');
         } finally {
-            verifyCodeBtn.disabled = false;
-            verifyCodeBtn.innerText = 'Confirm';
+            registerVerifyCodeBtn.disabled = false;
+            registerVerifyCodeBtn.innerText = 'Confirm';
         }
     });
 }
 
-if (codeInput) {
-    codeInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') verifyCodeBtn.click();
+if (registerCodeInput) {
+    registerCodeInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') registerVerifyCodeBtn.click();
     });
 }
 
-// 3. Cancel Verification / Change Email
-if (cancelVerifyBtn) {
-    cancelVerifyBtn.addEventListener('click', () => {
-        clearAccountFeedback();
-        accountStepVerify.classList.add('hidden');
-        accountStepRequest.classList.remove('hidden');
-        codeInput.value = '';
+if (registerBackBtn) {
+    registerBackBtn.addEventListener('click', () => {
+        clearFeedback(registerFeedback);
+        registerStep2.classList.add('hidden');
+        registerStep1.classList.remove('hidden');
     });
 }
 
-// 4. Log out / Switch Account
+// ── Connect Flow ────────────────────────────────────────────────────────────
+
+// Step 1: Send login code
+if (connectSendCodeBtn) {
+    connectSendCodeBtn.addEventListener('click', async () => {
+        clearFeedback(connectFeedback);
+        const identifier = (connectIdentifierInput.value || '').trim();
+        const fallbackEmail = (connectLegacyEmailInput.value || '').trim();
+
+        if (!identifier) {
+            showFeedback(connectFeedback, 'Please enter your username or email.', 'error');
+            connectIdentifierInput.focus();
+            return;
+        }
+
+        connectSendCodeBtn.disabled = true;
+        connectSendCodeBtn.innerText = 'Checking...';
+
+        try {
+            const res = await fetch('/api/auth/send-login-code', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ identifier, email: fallbackEmail })
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                showFeedback(connectFeedback, data.error || 'Account not found.', 'error');
+                return;
+            }
+
+            // Legacy account with no email linked
+            if (data.needsEmail) {
+                connectLegacyEmailInput.classList.remove('hidden');
+                connectLegacyEmailInput.focus();
+                showFeedback(connectFeedback, data.message || 'Please enter an email to link to this account.', 'error');
+                return;
+            }
+
+            connectEmailTarget.innerText = data.targetEmail;
+            connectStep1.classList.add('hidden');
+            connectStep2.classList.remove('hidden');
+            showFeedback(connectFeedback, data.message || 'Login code sent!', 'success');
+            connectCodeInput.value = '';
+            connectCodeInput.focus();
+        } catch (err) {
+            showFeedback(connectFeedback, 'Server unreachable. Please check connection.', 'error');
+        } finally {
+            connectSendCodeBtn.disabled = false;
+            connectSendCodeBtn.innerText = 'Send Login Code';
+        }
+    });
+}
+
+if (connectIdentifierInput) {
+    connectIdentifierInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            if (!connectLegacyEmailInput.classList.contains('hidden')) {
+                connectLegacyEmailInput.focus();
+            } else {
+                connectSendCodeBtn.click();
+            }
+        }
+    });
+}
+
+if (connectLegacyEmailInput) {
+    connectLegacyEmailInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') connectSendCodeBtn.click();
+    });
+}
+
+// Step 2: Confirm login code
+if (connectVerifyCodeBtn) {
+    connectVerifyCodeBtn.addEventListener('click', async () => {
+        clearFeedback(connectFeedback);
+        const identifier = (connectIdentifierInput.value || '').trim();
+        const email = (connectLegacyEmailInput.value || '').trim();
+        const code = (connectCodeInput.value || '').trim();
+
+        if (!code || code.length !== 6) {
+            showFeedback(connectFeedback, 'Please enter the 6-digit code.', 'error');
+            connectCodeInput.focus();
+            return;
+        }
+
+        connectVerifyCodeBtn.disabled = true;
+        connectVerifyCodeBtn.innerText = 'Verifying...';
+
+        try {
+            const res = await fetch('/api/auth/verify-login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ identifier, email, code })
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                showFeedback(connectFeedback, data.error || 'Invalid or expired code.', 'error');
+                return;
+            }
+
+            localStorage.setItem('gravityUsername', data.name);
+            localStorage.setItem('gravityEmail', data.email);
+            setConnectedState(data.name);
+
+            // Close modal after success
+            modalConnect.classList.add('hidden');
+        } catch (err) {
+            showFeedback(connectFeedback, 'Server unreachable. Please check connection.', 'error');
+        } finally {
+            connectVerifyCodeBtn.disabled = false;
+            connectVerifyCodeBtn.innerText = 'Confirm Login';
+        }
+    });
+}
+
+if (connectCodeInput) {
+    connectCodeInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') connectVerifyCodeBtn.click();
+    });
+}
+
+if (connectBackBtn) {
+    connectBackBtn.addEventListener('click', () => {
+        clearFeedback(connectFeedback);
+        connectStep2.classList.add('hidden');
+        connectStep1.classList.remove('hidden');
+    });
+}
+
+// ── Disconnect ──────────────────────────────────────────────────────────────
 if (logoutBtn) {
     logoutBtn.addEventListener('click', () => {
         localStorage.removeItem('gravityUsername');
         localStorage.removeItem('gravityEmail');
-        setLoggedOutState();
+        setDisconnectedState();
     });
 }
 
-// When the 'Play' button is clicked from the main menu
+// ── Play Game Button ────────────────────────────────────────────────────────
 playBtn.addEventListener('click', () => {
     mainMenu.classList.add('hidden'); // Hide the menu
     gameUi.classList.remove('hidden'); // Show the score UI
     init(); // Start the game!
 });
 
-// --- App Entry Point ---
+// ── App Entry Point ─────────────────────────────────────────────────────────
 window.onload = async () => {
     const savedName = localStorage.getItem('gravityUsername');
     if (savedName) {
         try {
-            // Verify that this account still exists in the database
             const res = await fetch(`/api/players/check/${encodeURIComponent(savedName)}`);
             const data = await res.json();
             if (data.exists) {
-                setLoggedInState(savedName);
+                setConnectedState(savedName);
             } else {
                 localStorage.removeItem('gravityUsername');
                 localStorage.removeItem('gravityEmail');
-                setLoggedOutState();
+                setDisconnectedState();
             }
         } catch {
-            setLoggedInState(savedName);
+            setConnectedState(savedName);
         }
     } else {
-        setLoggedOutState();
+        setDisconnectedState();
     }
 
     const prevScore = localStorage.getItem('gravityPrevScore');

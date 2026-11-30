@@ -131,6 +131,122 @@ app.post('/api/auth/verify-code', async (req, res) => {
     }
 });
 
+// POST /api/auth/send-login-code  →  Send verification code to an existing player
+app.post('/api/auth/send-login-code', async (req, res) => {
+    const { identifier, email: fallbackEmail } = req.body;
+    const trimmed = (identifier || '').trim();
+
+    if (!trimmed) {
+        return res.status(400).json({ error: 'Please enter your username or email.' });
+    }
+
+    try {
+        const [rows] = await pool.execute(
+            'SELECT id, name, email FROM players WHERE LOWER(name) = ? OR LOWER(email) = ?',
+            [trimmed.toLowerCase(), trimmed.toLowerCase()]
+        );
+
+        if (rows.length === 0) {
+            return res.status(404).json({ error: 'No account found with this username or email.' });
+        }
+
+        const player = rows[0];
+        let targetEmail = player.email;
+
+        // Handle legacy accounts without an email
+        if (!targetEmail) {
+            if (!fallbackEmail || !EMAIL_REGEX.test(fallbackEmail.trim())) {
+                return res.status(200).json({
+                    needsEmail: true,
+                    playerName: player.name,
+                    message: 'Please provide an email address to link to this account.'
+                });
+            }
+            targetEmail = fallbackEmail.trim().toLowerCase();
+        }
+
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+        await pool.execute('DELETE FROM email_verifications WHERE LOWER(email) = ?', [targetEmail.toLowerCase()]);
+        await pool.execute(
+            'INSERT INTO email_verifications (email, code, expires_at) VALUES (?, ?, ?)',
+            [targetEmail.toLowerCase(), code, expiresAt]
+        );
+
+        await sendVerificationEmail(targetEmail, code);
+
+        const atIdx = targetEmail.indexOf('@');
+        const masked = targetEmail.length > 3 && atIdx > 1 
+            ? targetEmail[0] + '***' + targetEmail.slice(atIdx - 1) 
+            : targetEmail;
+
+        res.json({
+            success: true,
+            message: `Login code sent to ${masked}!`,
+            targetEmail: targetEmail,
+            playerName: player.name
+        });
+    } catch (err) {
+        console.error('[auth/send-login-code] Error:', err.message);
+        res.status(500).json({ error: 'Internal server error. Please try again.' });
+    }
+});
+
+// POST /api/auth/verify-login  →  Verify code and log into existing account
+app.post('/api/auth/verify-login', async (req, res) => {
+    const { identifier, email, code } = req.body;
+    const trimmedId = (identifier || '').trim();
+    const trimmedEmail = (email || '').trim().toLowerCase();
+    const trimmedCode = (code || '').trim();
+
+    if ((!trimmedId && !trimmedEmail) || !trimmedCode) {
+        return res.status(400).json({ error: 'Identifier and verification code are required.' });
+    }
+
+    try {
+        const [playerRows] = await pool.execute(
+            'SELECT id, name, email FROM players WHERE LOWER(name) = ? OR LOWER(email) = ?',
+            [trimmedId.toLowerCase(), trimmedEmail.toLowerCase()]
+        );
+
+        if (playerRows.length === 0) {
+            return res.status(404).json({ error: 'Player account not found.' });
+        }
+
+        const player = playerRows[0];
+        const targetEmail = trimmedEmail || player.email;
+
+        const [codeRows] = await pool.execute(
+            'SELECT * FROM email_verifications WHERE LOWER(email) = ? AND code = ? AND expires_at > NOW() ORDER BY id DESC LIMIT 1',
+            [targetEmail.toLowerCase(), trimmedCode]
+        );
+
+        if (codeRows.length === 0) {
+            return res.status(400).json({ error: 'Invalid or expired verification code.' });
+        }
+
+        // If player had no email previously, save this verified email
+        if (!player.email) {
+            await pool.execute('UPDATE players SET email = ? WHERE id = ?', [targetEmail, player.id]);
+            player.email = targetEmail;
+        }
+
+        await pool.execute('DELETE FROM email_verifications WHERE LOWER(email) = ?', [targetEmail.toLowerCase()]);
+
+        console.log(`[auth] User logged in: "${player.name}" (${player.email})`);
+
+        res.json({
+            id: player.id,
+            name: player.name,
+            email: player.email
+        });
+    } catch (err) {
+        console.error('[auth/verify-login] Error:', err.message);
+        res.status(500).json({ error: 'Internal server error. Please try again.' });
+    }
+});
+
 // GET /api/players/check/:name  →  Check if a player account exists
 app.get('/api/players/check/:name', async (req, res) => {
     const name = (req.params.name || '').trim();

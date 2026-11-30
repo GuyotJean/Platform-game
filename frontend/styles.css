@@ -139,45 +139,208 @@ p {
     box-shadow: 0 0 20px var(--neon-pink);
 }
 
-.account-inputs {
+/* ── Status Bar ────────────────────────────── */
+.user-status-container {
+    margin: 15px 0 10px 0;
+    min-height: 40px;
     display: flex;
-    flex-direction: column;
-    gap: 10px;
+    justify-content: center;
     align-items: center;
-    margin-bottom: 12px;
 }
 
-#username-input, #email-input, #code-input {
-    background: rgba(0, 0, 0, 0.5);
-    border: 1px solid #555;
+.user-connected-badge {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(0, 255, 204, 0.12);
+    border: 1px solid var(--accent);
+    padding: 8px 16px;
+    border-radius: 20px;
+    box-shadow: 0 0 15px rgba(0, 255, 204, 0.25);
+}
+
+.user-tag {
+    font-size: 0.95rem;
+    color: #e2e8f0;
+}
+
+.user-tag strong {
+    color: var(--accent);
+    font-size: 1.05rem;
+    letter-spacing: 1px;
+}
+
+.logout-btn {
+    background: transparent;
+    border: 1px solid #ff4757;
+    color: #ff4757;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.2s ease;
+}
+
+.logout-btn:hover {
+    background: #ff4757;
     color: #fff;
-    padding: 10px 14px;
+    box-shadow: 0 0 10px #ff4757;
+}
+
+.user-guest-badge {
+    font-size: 0.82rem;
+    color: #8892b0;
+    padding: 6px 14px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+}
+
+.user-guest-badge em {
+    color: var(--neon-pink);
+    font-style: normal;
+    font-weight: bold;
+}
+
+/* ── Menu Buttons ──────────────────────────── */
+.menu-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    margin-top: 15px;
+}
+
+.menu-btn-play {
+    width: 280px;
+    padding: 14px 20px;
+    font-size: 1.25rem;
+    margin-top: 0;
+}
+
+.auth-buttons-group {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    width: 280px;
+}
+
+.auth-buttons-group .secondary-btn {
+    flex: 1;
+    padding: 10px 10px;
+    font-size: 0.9rem;
+    margin-top: 0;
+    white-space: nowrap;
+}
+
+#ranking-btn {
+    width: 280px;
+    margin-top: 0;
+}
+
+/* ── Modals ────────────────────────────────── */
+.modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(8px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal-panel {
+    position: relative;
+    background: rgba(13, 15, 26, 0.96);
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 30px rgba(0, 255, 204, 0.35);
+    border-radius: 16px;
+    padding: 30px 32px;
+    width: 90%;
+    max-width: 400px;
+    text-align: center;
+    color: #fff;
+    box-sizing: border-box;
+}
+
+.modal-close-btn {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    background: none;
+    border: none;
+    color: #8892b0;
+    font-size: 1.5rem;
+    cursor: pointer;
+    line-height: 1;
+    transition: color 0.2s;
+}
+
+.modal-close-btn:hover {
+    color: #ff4757;
+}
+
+.modal-panel h2 {
+    color: var(--accent);
+    margin: 0 0 6px 0;
+    font-size: 1.7rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.modal-subtitle {
+    color: #8892b0;
+    font-size: 0.85rem;
+    margin: 0 0 20px 0;
+    line-height: 1.4;
+}
+
+.modal-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.modal-inputs input {
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid #4a5568;
+    color: #fff;
+    padding: 12px 14px;
     border-radius: 6px;
     font-family: inherit;
     font-size: 0.95rem;
     outline: none;
-    width: 260px;
+    width: 100%;
     box-sizing: border-box;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    transition: all 0.2s;
 }
 
-#code-input {
-    letter-spacing: 5px;
-    font-size: 1.25rem;
+.modal-inputs input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+}
+
+.modal-inputs.code-row {
+    flex-direction: row;
+    gap: 10px;
+    justify-content: center;
+}
+
+.modal-inputs.code-row input {
+    letter-spacing: 6px;
+    font-size: 1.3rem;
     text-align: center;
     font-weight: bold;
     width: 150px;
-}
-
-#username-input:focus, #email-input:focus, #code-input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 12px rgba(0, 255, 204, 0.5);
-}
-
-.code-row {
-    flex-direction: row;
-    justify-content: center;
-    gap: 10px;
 }
 
 .step-hint {
@@ -198,7 +361,7 @@ p {
     cursor: pointer;
     font-size: 0.82rem;
     padding: 4px 8px;
-    margin-top: 6px;
+    margin-top: 10px;
     transition: color 0.2s;
     font-family: inherit;
     display: inline-block;
@@ -210,7 +373,7 @@ p {
 
 .feedback-text {
     font-size: 0.85rem;
-    margin: 8px 0 0 0;
+    margin: 12px 0 0 0;
     padding: 8px 12px;
     border-radius: 4px;
     display: block;
@@ -232,28 +395,14 @@ p {
     border: 1px solid rgba(0, 255, 204, 0.4);
 }
 
-.account-notice {
-    font-size: 0.78rem;
-    color: #8892b0;
-    margin: 8px 0 0 0;
-}
-
 .ranking-feedback {
     font-size: 0.95rem;
     margin: 10px 0 16px 0;
     color: #ffb86c;
 }
 
-.menu-account, .menu-score {
-    margin: 15px 0;
-}
-
-/* ── Menu Buttons ──────────────────────────── */
-.menu-buttons {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
-    margin-top: 10px;
+.menu-score {
+    margin: 10px 0 15px 0;
 }
 
 /* ── Ranking Page ──────────────────────────── */
