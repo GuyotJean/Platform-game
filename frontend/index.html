@@ -15,14 +15,11 @@
             <div id="main-menu" class="overlay-panel">
                 <h1>Neon Gravity</h1>
                 
-                <!-- Status bar: shows username when connected, guest info when not -->
+                <!-- Status bar: shows username when connected -->
                 <div id="user-status-container" class="user-status-container">
                     <div id="user-connected-badge" class="user-connected-badge hidden">
                         <span class="user-tag">👤 Connected as <strong id="player-name-display">Player</strong></span>
                         <button id="logout-btn" class="logout-btn" title="Disconnect">Disconnect</button>
-                    </div>
-                    <div id="user-guest-badge" class="user-guest-badge">
-                        <span>Playing as <em>Guest</em> (scores won't appear on Ranking)</span>
                     </div>
                 </div>
 
@@ -46,7 +43,7 @@
             <!-- ── Modal: Create Account ──────────────────────────────────── -->
             <div id="modal-register" class="modal-backdrop hidden">
                 <div class="modal-panel">
-                    <button class="modal-close-btn" id="btn-close-register">✕</button>
+                    <button type="button" class="modal-close-btn" id="btn-close-register" onclick="closeRegisterModal()" title="Close">✕</button>
                     <h2>Create Account</h2>
                     <p class="modal-subtitle">Verify your email to save your scores on the Ranking</p>
                     
@@ -55,26 +52,27 @@
                             <input type="text" id="register-username-input" placeholder="Choose username..." maxlength="25">
                             <input type="email" id="register-email-input" placeholder="Your email address...">
                         </div>
-                        <button id="register-send-code-btn" class="secondary-btn">Send Verification Code</button>
+                        <button type="button" id="register-send-code-btn" class="secondary-btn">Send Verification Code</button>
                     </div>
 
                     <div id="register-step-2" class="hidden">
                         <p class="step-hint">Code sent to: <strong id="register-email-target"></strong></p>
                         <div class="modal-inputs code-row">
                             <input type="text" id="register-code-input" placeholder="6-digit code" maxlength="6">
-                            <button id="register-verify-code-btn" class="primary-btn">Confirm</button>
+                            <button type="button" id="register-verify-code-btn" class="primary-btn">Confirm</button>
                         </div>
-                        <button id="register-back-btn" class="link-btn">← Change email / username</button>
+                        <button type="button" id="register-back-btn" class="link-btn">← Change email / username</button>
                     </div>
 
                     <p id="register-feedback" class="feedback-text hidden"></p>
+                    <button type="button" class="link-btn modal-cancel-link" id="btn-cancel-register" onclick="closeRegisterModal()">← Cancel and return to menu</button>
                 </div>
             </div>
 
             <!-- ── Modal: Connect ─────────────────────────────────────────── -->
             <div id="modal-connect" class="modal-backdrop hidden">
                 <div class="modal-panel">
-                    <button class="modal-close-btn" id="btn-close-connect">✕</button>
+                    <button type="button" class="modal-close-btn" id="btn-close-connect" onclick="closeConnectModal()" title="Close">✕</button>
                     <h2>Connect</h2>
                     <p class="modal-subtitle">Log in to your existing account</p>
 
@@ -83,19 +81,20 @@
                             <input type="text" id="connect-identifier-input" placeholder="Username or email...">
                             <input type="email" id="connect-legacy-email-input" class="hidden" placeholder="Enter email to link...">
                         </div>
-                        <button id="connect-send-code-btn" class="secondary-btn">Send Login Code</button>
+                        <button type="button" id="connect-send-code-btn" class="secondary-btn">Send Login Code</button>
                     </div>
 
                     <div id="connect-step-2" class="hidden">
                         <p class="step-hint">Login code sent to: <strong id="connect-email-target"></strong></p>
                         <div class="modal-inputs code-row">
                             <input type="text" id="connect-code-input" placeholder="6-digit code" maxlength="6">
-                            <button id="connect-verify-code-btn" class="primary-btn">Confirm Login</button>
+                            <button type="button" id="connect-verify-code-btn" class="primary-btn">Confirm Login</button>
                         </div>
-                        <button id="connect-back-btn" class="link-btn">← Back</button>
+                        <button type="button" id="connect-back-btn" class="link-btn">← Back</button>
                     </div>
 
                     <p id="connect-feedback" class="feedback-text hidden"></p>
+                    <button type="button" class="link-btn modal-cancel-link" id="btn-cancel-connect" onclick="closeConnectModal()">← Cancel and return to menu</button>
                 </div>
             </div>
 

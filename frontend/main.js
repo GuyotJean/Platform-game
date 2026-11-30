@@ -18,7 +18,6 @@ const userStatusContainer = document.getElementById('user-status-container');
 const userConnectedBadge = document.getElementById('user-connected-badge');
 const playerNameDisplay = document.getElementById('player-name-display');
 const logoutBtn = document.getElementById('logout-btn');
-const userGuestBadge = document.getElementById('user-guest-badge');
 
 // Navigation & Auth Buttons
 const authButtonsGroup = document.getElementById('auth-buttons-group');
@@ -38,11 +37,13 @@ const registerEmailTarget = document.getElementById('register-email-target');
 const registerCodeInput = document.getElementById('register-code-input');
 const registerVerifyCodeBtn = document.getElementById('register-verify-code-btn');
 const registerBackBtn = document.getElementById('register-back-btn');
+const btnCancelRegister = document.getElementById('btn-cancel-register');
 const registerFeedback = document.getElementById('register-feedback');
 
 // Connect Modal Elements
 const modalConnect = document.getElementById('modal-connect');
 const btnCloseConnect = document.getElementById('btn-close-connect');
+const btnCancelConnect = document.getElementById('btn-cancel-connect');
 const connectStep1 = document.getElementById('connect-step-1');
 const connectStep2 = document.getElementById('connect-step-2');
 const connectIdentifierInput = document.getElementById('connect-identifier-input');
@@ -500,19 +501,46 @@ function clearFeedback(el) {
 
 function setConnectedState(name) {
     if (userConnectedBadge) userConnectedBadge.classList.remove('hidden');
-    if (userGuestBadge) userGuestBadge.classList.add('hidden');
     if (playerNameDisplay) playerNameDisplay.innerText = name;
     if (authButtonsGroup) authButtonsGroup.classList.add('hidden');
 }
 
 function setDisconnectedState() {
     if (userConnectedBadge) userConnectedBadge.classList.add('hidden');
-    if (userGuestBadge) userGuestBadge.classList.remove('hidden');
     if (authButtonsGroup) authButtonsGroup.classList.remove('hidden');
     if (playerNameDisplay) playerNameDisplay.innerText = '';
 }
 
 // ── Modal Open / Close Handlers ─────────────────────────────────────────────
+
+function closeRegisterModal() {
+    if (modalRegister) modalRegister.classList.add('hidden');
+    if (mainMenu) mainMenu.classList.remove('hidden');
+    if (registerUsernameInput) registerUsernameInput.value = '';
+    if (registerEmailInput) registerEmailInput.value = '';
+    if (registerCodeInput) registerCodeInput.value = '';
+    if (registerStep1) registerStep1.classList.remove('hidden');
+    if (registerStep2) registerStep2.classList.add('hidden');
+    clearFeedback(registerFeedback);
+}
+
+function closeConnectModal() {
+    if (modalConnect) modalConnect.classList.add('hidden');
+    if (mainMenu) mainMenu.classList.remove('hidden');
+    if (connectIdentifierInput) connectIdentifierInput.value = '';
+    if (connectLegacyEmailInput) {
+        connectLegacyEmailInput.value = '';
+        connectLegacyEmailInput.classList.add('hidden');
+    }
+    if (connectCodeInput) connectCodeInput.value = '';
+    if (connectStep1) connectStep1.classList.remove('hidden');
+    if (connectStep2) connectStep2.classList.add('hidden');
+    clearFeedback(connectFeedback);
+}
+
+// Expose globally for HTML onclick attributes
+window.closeRegisterModal = closeRegisterModal;
+window.closeConnectModal = closeConnectModal;
 
 // Open Create Account Modal
 if (btnOpenRegister) {
@@ -528,11 +556,8 @@ if (btnOpenRegister) {
 }
 
 // Close Create Account Modal
-if (btnCloseRegister) {
-    btnCloseRegister.addEventListener('click', () => {
-        if (modalRegister) modalRegister.classList.add('hidden');
-    });
-}
+if (btnCloseRegister) btnCloseRegister.addEventListener('click', closeRegisterModal);
+if (btnCancelRegister) btnCancelRegister.addEventListener('click', closeRegisterModal);
 
 // Open Connect Modal
 if (btnOpenConnect) {
@@ -549,23 +574,27 @@ if (btnOpenConnect) {
 }
 
 // Close Connect Modal
-if (btnCloseConnect) {
-    btnCloseConnect.addEventListener('click', () => {
-        if (modalConnect) modalConnect.classList.add('hidden');
+if (btnCloseConnect) btnCloseConnect.addEventListener('click', closeConnectModal);
+if (btnCancelConnect) btnCancelConnect.addEventListener('click', closeConnectModal);
+
+// Close modals when clicking outside (on the backdrop)
+if (modalRegister) {
+    modalRegister.addEventListener('click', (e) => {
+        if (e.target === modalRegister) closeRegisterModal();
     });
 }
 
-// Close modals when clicking backdrop
-window.addEventListener('click', (e) => {
-    if (e.target === modalRegister) modalRegister.classList.add('hidden');
-    if (e.target === modalConnect) modalConnect.classList.add('hidden');
-});
+if (modalConnect) {
+    modalConnect.addEventListener('click', (e) => {
+        if (e.target === modalConnect) closeConnectModal();
+    });
+}
 
 // Close modals with Escape key
 window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-        if (modalRegister && !modalRegister.classList.contains('hidden')) modalRegister.classList.add('hidden');
-        if (modalConnect && !modalConnect.classList.contains('hidden')) modalConnect.classList.add('hidden');
+        closeRegisterModal();
+        closeConnectModal();
     }
 });
 
