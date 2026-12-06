@@ -6,9 +6,9 @@ class Player {
         this.y = canvas.height - this.height - 150;
         this.vx = 0;
         this.vy = 0;
-        this.speed = 5;
-        this.jumpPower = -13.5;
-        this.gravity = 0.42;
+        this.speed = 3;
+        this.jumpPower = -13;
+        this.gravity = 0.34;
         this.grounded = false;
         this.color = '#00ffcc';
         this.jumpsLeft = 1;
