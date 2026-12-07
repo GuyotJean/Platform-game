@@ -9,10 +9,11 @@ USE gravity;
 
 -- Players table
 CREATE TABLE IF NOT EXISTS players (
-  id         INT AUTO_INCREMENT PRIMARY KEY,
-  name       VARCHAR(50)  NOT NULL UNIQUE,
-  email      VARCHAR(100) UNIQUE,
-  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  name          VARCHAR(50)  NOT NULL UNIQUE,
+  email         VARCHAR(100) UNIQUE,
+  password_hash VARCHAR(255) NULL,
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Temporary email verification codes
