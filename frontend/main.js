@@ -28,15 +28,9 @@ const rankingFeedback = document.getElementById('ranking-feedback');
 // Register Modal Elements
 const modalRegister = document.getElementById('modal-register');
 const btnCloseRegister = document.getElementById('btn-close-register');
-const registerStep1 = document.getElementById('register-step-1');
-const registerStep2 = document.getElementById('register-step-2');
 const registerUsernameInput = document.getElementById('register-username-input');
-const registerEmailInput = document.getElementById('register-email-input');
-const registerSendCodeBtn = document.getElementById('register-send-code-btn');
-const registerEmailTarget = document.getElementById('register-email-target');
-const registerCodeInput = document.getElementById('register-code-input');
-const registerVerifyCodeBtn = document.getElementById('register-verify-code-btn');
-const registerBackBtn = document.getElementById('register-back-btn');
+const registerPasswordInput = document.getElementById('register-password-input');
+const registerSubmitBtn = document.getElementById('register-submit-btn');
 const btnCancelRegister = document.getElementById('btn-cancel-register');
 const registerFeedback = document.getElementById('register-feedback');
 
@@ -44,15 +38,9 @@ const registerFeedback = document.getElementById('register-feedback');
 const modalConnect = document.getElementById('modal-connect');
 const btnCloseConnect = document.getElementById('btn-close-connect');
 const btnCancelConnect = document.getElementById('btn-cancel-connect');
-const connectStep1 = document.getElementById('connect-step-1');
-const connectStep2 = document.getElementById('connect-step-2');
 const connectIdentifierInput = document.getElementById('connect-identifier-input');
-const connectLegacyEmailInput = document.getElementById('connect-legacy-email-input');
-const connectSendCodeBtn = document.getElementById('connect-send-code-btn');
-const connectEmailTarget = document.getElementById('connect-email-target');
-const connectCodeInput = document.getElementById('connect-code-input');
-const connectVerifyCodeBtn = document.getElementById('connect-verify-code-btn');
-const connectBackBtn = document.getElementById('connect-back-btn');
+const connectPasswordInput = document.getElementById('connect-password-input');
+const connectLoginBtn = document.getElementById('connect-login-btn');
 const connectFeedback = document.getElementById('connect-feedback');
 
 // Set the internal resolution of the canvas
@@ -517,10 +505,7 @@ function closeRegisterModal() {
     if (modalRegister) modalRegister.classList.add('hidden');
     if (mainMenu) mainMenu.classList.remove('hidden');
     if (registerUsernameInput) registerUsernameInput.value = '';
-    if (registerEmailInput) registerEmailInput.value = '';
-    if (registerCodeInput) registerCodeInput.value = '';
-    if (registerStep1) registerStep1.classList.remove('hidden');
-    if (registerStep2) registerStep2.classList.add('hidden');
+    if (registerPasswordInput) registerPasswordInput.value = '';
     clearFeedback(registerFeedback);
 }
 
@@ -528,13 +513,7 @@ function closeConnectModal() {
     if (modalConnect) modalConnect.classList.add('hidden');
     if (mainMenu) mainMenu.classList.remove('hidden');
     if (connectIdentifierInput) connectIdentifierInput.value = '';
-    if (connectLegacyEmailInput) {
-        connectLegacyEmailInput.value = '';
-        connectLegacyEmailInput.classList.add('hidden');
-    }
-    if (connectCodeInput) connectCodeInput.value = '';
-    if (connectStep1) connectStep1.classList.remove('hidden');
-    if (connectStep2) connectStep2.classList.add('hidden');
+    if (connectPasswordInput) connectPasswordInput.value = '';
     clearFeedback(connectFeedback);
 }
 
@@ -547,8 +526,6 @@ if (btnOpenRegister) {
     btnOpenRegister.addEventListener('click', () => {
         if (modalRegister) {
             modalRegister.classList.remove('hidden');
-            registerStep1.classList.remove('hidden');
-            registerStep2.classList.add('hidden');
             clearFeedback(registerFeedback);
             if (registerUsernameInput) registerUsernameInput.focus();
         }
@@ -564,9 +541,6 @@ if (btnOpenConnect) {
     btnOpenConnect.addEventListener('click', () => {
         if (modalConnect) {
             modalConnect.classList.remove('hidden');
-            connectStep1.classList.remove('hidden');
-            connectStep2.classList.add('hidden');
-            if (connectLegacyEmailInput) connectLegacyEmailInput.classList.add('hidden');
             clearFeedback(connectFeedback);
             if (connectIdentifierInput) connectIdentifierInput.focus();
         }
@@ -600,12 +574,11 @@ window.addEventListener('keydown', (e) => {
 
 // ── Register Flow ───────────────────────────────────────────────────────────
 
-// Step 1: Send registration code
-if (registerSendCodeBtn) {
-    registerSendCodeBtn.addEventListener('click', async () => {
+if (registerSubmitBtn) {
+    registerSubmitBtn.addEventListener('click', async () => {
         clearFeedback(registerFeedback);
         const name = (registerUsernameInput.value || '').trim();
-        const email = (registerEmailInput.value || '').trim();
+        const password = registerPasswordInput ? registerPasswordInput.value : '';
 
         if (!name || name.length < 2) {
             showFeedback(registerFeedback, 'Username must be at least 2 characters long.', 'error');
@@ -613,242 +586,108 @@ if (registerSendCodeBtn) {
             return;
         }
 
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!email || !emailRegex.test(email)) {
-            showFeedback(registerFeedback, 'Please enter a valid email address.', 'error');
-            registerEmailInput.focus();
+        if (!password || password.length === 0) {
+            showFeedback(registerFeedback, 'Please enter a password.', 'error');
+            if (registerPasswordInput) registerPasswordInput.focus();
             return;
         }
 
-        registerSendCodeBtn.disabled = true;
-        registerSendCodeBtn.innerText = 'Sending code...';
+        registerSubmitBtn.disabled = true;
+        registerSubmitBtn.innerText = 'Creating...';
 
         try {
-            const res = await fetch('/api/auth/send-code', {
+            const res = await fetch('/api/auth/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, email })
+                body: JSON.stringify({ name, password })
             });
             const data = await res.json();
 
             if (!res.ok) {
-                showFeedback(registerFeedback, data.error || 'Failed to send verification code.', 'error');
+                showFeedback(registerFeedback, data.error || 'Could not create account.', 'error');
                 return;
             }
 
-            registerEmailTarget.innerText = email;
-            registerStep1.classList.add('hidden');
-            registerStep2.classList.remove('hidden');
-            showFeedback(registerFeedback, data.message || 'Verification code sent!', 'success');
-            registerCodeInput.value = '';
-            registerCodeInput.focus();
+            localStorage.setItem('gravityUsername', data.name);
+            setConnectedState(data.name);
+            closeRegisterModal();
         } catch (err) {
             showFeedback(registerFeedback, 'Server unreachable. Please check backend status.', 'error');
         } finally {
-            registerSendCodeBtn.disabled = false;
-            registerSendCodeBtn.innerText = 'Send Verification Code';
+            registerSubmitBtn.disabled = false;
+            registerSubmitBtn.innerText = 'Create Account';
         }
     });
 }
 
 if (registerUsernameInput) {
     registerUsernameInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') registerEmailInput.focus();
+        if (e.key === 'Enter' && registerPasswordInput) registerPasswordInput.focus();
     });
 }
-if (registerEmailInput) {
-    registerEmailInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') registerSendCodeBtn.click();
-    });
-}
-
-// Step 2: Confirm registration code
-if (registerVerifyCodeBtn) {
-    registerVerifyCodeBtn.addEventListener('click', async () => {
-        clearFeedback(registerFeedback);
-        const name = (registerUsernameInput.value || '').trim();
-        const email = (registerEmailInput.value || '').trim();
-        const code = (registerCodeInput.value || '').trim();
-
-        if (!code || code.length !== 6) {
-            showFeedback(registerFeedback, 'Please enter the 6-digit code.', 'error');
-            registerCodeInput.focus();
-            return;
-        }
-
-        registerVerifyCodeBtn.disabled = true;
-        registerVerifyCodeBtn.innerText = 'Verifying...';
-
-        try {
-            const res = await fetch('/api/auth/verify-code', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, email, code })
-            });
-            const data = await res.json();
-
-            if (!res.ok) {
-                showFeedback(registerFeedback, data.error || 'Verification failed.', 'error');
-                return;
-            }
-
-            localStorage.setItem('gravityUsername', data.name);
-            localStorage.setItem('gravityEmail', data.email);
-            setConnectedState(data.name);
-
-            // Close modal after success
-            modalRegister.classList.add('hidden');
-        } catch (err) {
-            showFeedback(registerFeedback, 'Server unreachable. Please check connection.', 'error');
-        } finally {
-            registerVerifyCodeBtn.disabled = false;
-            registerVerifyCodeBtn.innerText = 'Confirm';
-        }
-    });
-}
-
-if (registerCodeInput) {
-    registerCodeInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') registerVerifyCodeBtn.click();
-    });
-}
-
-if (registerBackBtn) {
-    registerBackBtn.addEventListener('click', () => {
-        clearFeedback(registerFeedback);
-        registerStep2.classList.add('hidden');
-        registerStep1.classList.remove('hidden');
+if (registerPasswordInput) {
+    registerPasswordInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && registerSubmitBtn) registerSubmitBtn.click();
     });
 }
 
 // ── Connect Flow ────────────────────────────────────────────────────────────
 
-// Step 1: Send login code
-if (connectSendCodeBtn) {
-    connectSendCodeBtn.addEventListener('click', async () => {
+if (connectLoginBtn) {
+    connectLoginBtn.addEventListener('click', async () => {
         clearFeedback(connectFeedback);
-        const identifier = (connectIdentifierInput.value || '').trim();
-        const fallbackEmail = (connectLegacyEmailInput.value || '').trim();
+        const name = (connectIdentifierInput.value || '').trim();
+        const password = connectPasswordInput ? connectPasswordInput.value : '';
 
-        if (!identifier) {
-            showFeedback(connectFeedback, 'Please enter your username or email.', 'error');
+        if (!name) {
+            showFeedback(connectFeedback, 'Please enter your username.', 'error');
             connectIdentifierInput.focus();
             return;
         }
 
-        connectSendCodeBtn.disabled = true;
-        connectSendCodeBtn.innerText = 'Checking...';
+        if (!password || password.length === 0) {
+            showFeedback(connectFeedback, 'Please enter your password.', 'error');
+            if (connectPasswordInput) connectPasswordInput.focus();
+            return;
+        }
+
+        connectLoginBtn.disabled = true;
+        connectLoginBtn.innerText = 'Connecting...';
 
         try {
-            const res = await fetch('/api/auth/send-login-code', {
+            const res = await fetch('/api/auth/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ identifier, email: fallbackEmail })
+                body: JSON.stringify({ name, password })
             });
             const data = await res.json();
 
             if (!res.ok) {
-                showFeedback(connectFeedback, data.error || 'Account not found.', 'error');
+                showFeedback(connectFeedback, data.error || 'Login failed.', 'error');
                 return;
             }
 
-            // Legacy account with no email linked
-            if (data.needsEmail) {
-                connectLegacyEmailInput.classList.remove('hidden');
-                connectLegacyEmailInput.focus();
-                showFeedback(connectFeedback, data.message || 'Please enter an email to link to this account.', 'error');
-                return;
-            }
-
-            connectEmailTarget.innerText = data.targetEmail;
-            connectStep1.classList.add('hidden');
-            connectStep2.classList.remove('hidden');
-            showFeedback(connectFeedback, data.message || 'Login code sent!', 'success');
-            connectCodeInput.value = '';
-            connectCodeInput.focus();
+            localStorage.setItem('gravityUsername', data.name);
+            setConnectedState(data.name);
+            closeConnectModal();
         } catch (err) {
             showFeedback(connectFeedback, 'Server unreachable. Please check connection.', 'error');
         } finally {
-            connectSendCodeBtn.disabled = false;
-            connectSendCodeBtn.innerText = 'Send Login Code';
+            connectLoginBtn.disabled = false;
+            connectLoginBtn.innerText = 'Connect';
         }
     });
 }
 
 if (connectIdentifierInput) {
     connectIdentifierInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            if (!connectLegacyEmailInput.classList.contains('hidden')) {
-                connectLegacyEmailInput.focus();
-            } else {
-                connectSendCodeBtn.click();
-            }
-        }
+        if (e.key === 'Enter' && connectPasswordInput) connectPasswordInput.focus();
     });
 }
 
-if (connectLegacyEmailInput) {
-    connectLegacyEmailInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') connectSendCodeBtn.click();
-    });
-}
-
-// Step 2: Confirm login code
-if (connectVerifyCodeBtn) {
-    connectVerifyCodeBtn.addEventListener('click', async () => {
-        clearFeedback(connectFeedback);
-        const identifier = (connectIdentifierInput.value || '').trim();
-        const email = (connectLegacyEmailInput.value || '').trim();
-        const code = (connectCodeInput.value || '').trim();
-
-        if (!code || code.length !== 6) {
-            showFeedback(connectFeedback, 'Please enter the 6-digit code.', 'error');
-            connectCodeInput.focus();
-            return;
-        }
-
-        connectVerifyCodeBtn.disabled = true;
-        connectVerifyCodeBtn.innerText = 'Verifying...';
-
-        try {
-            const res = await fetch('/api/auth/verify-login', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ identifier, email, code })
-            });
-            const data = await res.json();
-
-            if (!res.ok) {
-                showFeedback(connectFeedback, data.error || 'Invalid or expired code.', 'error');
-                return;
-            }
-
-            localStorage.setItem('gravityUsername', data.name);
-            localStorage.setItem('gravityEmail', data.email);
-            setConnectedState(data.name);
-
-            // Close modal after success
-            modalConnect.classList.add('hidden');
-        } catch (err) {
-            showFeedback(connectFeedback, 'Server unreachable. Please check connection.', 'error');
-        } finally {
-            connectVerifyCodeBtn.disabled = false;
-            connectVerifyCodeBtn.innerText = 'Confirm Login';
-        }
-    });
-}
-
-if (connectCodeInput) {
-    connectCodeInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') connectVerifyCodeBtn.click();
-    });
-}
-
-if (connectBackBtn) {
-    connectBackBtn.addEventListener('click', () => {
-        clearFeedback(connectFeedback);
-        connectStep2.classList.add('hidden');
-        connectStep1.classList.remove('hidden');
+if (connectPasswordInput) {
+    connectPasswordInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && connectLoginBtn) connectLoginBtn.click();
     });
 }
 
@@ -870,6 +709,7 @@ playBtn.addEventListener('click', () => {
 
 // ── App Entry Point ─────────────────────────────────────────────────────────
 window.onload = async () => {
+    localStorage.removeItem('gravityEmail');
     const savedName = localStorage.getItem('gravityUsername');
     if (savedName) {
         try {
@@ -879,7 +719,6 @@ window.onload = async () => {
                 setConnectedState(savedName);
             } else {
                 localStorage.removeItem('gravityUsername');
-                localStorage.removeItem('gravityEmail');
                 setDisconnectedState();
             }
         } catch {

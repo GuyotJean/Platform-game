@@ -45,24 +45,13 @@
                 <div class="modal-panel">
                     <button type="button" class="modal-close-btn" id="btn-close-register" onclick="closeRegisterModal()" title="Close">✕</button>
                     <h2>Create Account</h2>
-                    <p class="modal-subtitle">Verify your email to save your scores on the Ranking</p>
+                    <p class="modal-subtitle">Create a username and password to save your scores on the Ranking</p>
                     
-                    <div id="register-step-1">
-                        <div class="modal-inputs">
-                            <input type="text" id="register-username-input" placeholder="Choose username..." maxlength="25">
-                            <input type="email" id="register-email-input" placeholder="Your email address...">
-                        </div>
-                        <button type="button" id="register-send-code-btn" class="secondary-btn">Send Verification Code</button>
+                    <div class="modal-inputs">
+                        <input type="text" id="register-username-input" placeholder="Choose username..." maxlength="25">
+                        <input type="password" id="register-password-input" placeholder="Create password...">
                     </div>
-
-                    <div id="register-step-2" class="hidden">
-                        <p class="step-hint">Code sent to: <strong id="register-email-target"></strong></p>
-                        <div class="modal-inputs code-row">
-                            <input type="text" id="register-code-input" placeholder="6-digit code" maxlength="6">
-                            <button type="button" id="register-verify-code-btn" class="primary-btn">Confirm</button>
-                        </div>
-                        <button type="button" id="register-back-btn" class="link-btn">← Change email / username</button>
-                    </div>
+                    <button type="button" id="register-submit-btn" class="primary-btn">Create Account</button>
 
                     <p id="register-feedback" class="feedback-text hidden"></p>
                     <button type="button" class="link-btn modal-cancel-link" id="btn-cancel-register" onclick="closeRegisterModal()">← Cancel and return to menu</button>
@@ -76,22 +65,11 @@
                     <h2>Connect</h2>
                     <p class="modal-subtitle">Log in to your existing account</p>
 
-                    <div id="connect-step-1">
-                        <div class="modal-inputs">
-                            <input type="text" id="connect-identifier-input" placeholder="Username or email...">
-                            <input type="email" id="connect-legacy-email-input" class="hidden" placeholder="Enter email to link...">
-                        </div>
-                        <button type="button" id="connect-send-code-btn" class="secondary-btn">Send Login Code</button>
+                    <div class="modal-inputs">
+                        <input type="text" id="connect-identifier-input" placeholder="Username...">
+                        <input type="password" id="connect-password-input" placeholder="Password...">
                     </div>
-
-                    <div id="connect-step-2" class="hidden">
-                        <p class="step-hint">Login code sent to: <strong id="connect-email-target"></strong></p>
-                        <div class="modal-inputs code-row">
-                            <input type="text" id="connect-code-input" placeholder="6-digit code" maxlength="6">
-                            <button type="button" id="connect-verify-code-btn" class="primary-btn">Confirm Login</button>
-                        </div>
-                        <button type="button" id="connect-back-btn" class="link-btn">← Back</button>
-                    </div>
+                    <button type="button" id="connect-login-btn" class="primary-btn">Connect</button>
 
                     <p id="connect-feedback" class="feedback-text hidden"></p>
                     <button type="button" class="link-btn modal-cancel-link" id="btn-cancel-connect" onclick="closeConnectModal()">← Cancel and return to menu</button>
