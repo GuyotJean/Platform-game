@@ -4,13 +4,36 @@ const crypto = require('crypto');
 const pool = require('./db');
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+
+// Allow cross-origin requests from the deployed static frontend
+app.use((req, res, next) => {
+    const allowed = process.env.FRONTEND_URL;
+    const origin = req.headers.origin;
+    if (!allowed || allowed === '*') {
+        res.header('Access-Control-Allow-Origin', origin || '*');
+    } else {
+        const list = allowed.split(',').map(s => s.trim());
+        if (origin && list.includes(origin)) {
+            res.header('Access-Control-Allow-Origin', origin);
+        }
+    }
+    res.header('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Content-Type');
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+    next();
+});
 
 // Parse JSON request bodies
 app.use(express.json());
 
 // Serve all static files from the frontend folder
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
+
+// Health check / wake-up ping endpoint
+app.get('/api/health', (req, res) => {
+    res.json({ status: 'ok' });
+});
 
 // ── Password Helpers ─────────────────────────────────────────────────────────
 function hashPassword(password) {
