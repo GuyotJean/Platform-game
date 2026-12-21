@@ -29,8 +29,9 @@
         <button class="primary-btn" onclick="window.location.href='index.html'">← Back to Game</button>
     </div>
 
+    <script src="config.js"></script>
     <script>
-        fetch('/api/scores')
+        fetch(`${window.API_BASE_URL}/api/scores`)
             .then(res => res.json())
             .then(scores => {
                 const tbody = document.getElementById('ranking-body');

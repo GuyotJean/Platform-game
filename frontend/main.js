@@ -12,6 +12,13 @@ const gameUi = document.getElementById('game-ui');
 const playBtn = document.getElementById('play-btn');
 const prevScoreDisplay = document.getElementById('prev-score-display');
 const menuBtn = document.getElementById('menu-btn');
+const muteBtn = document.getElementById('mute-btn');
+const gameMusic = new GameMusic();
+
+function updateMuteButton() {
+    if (!muteBtn) return;
+    muteBtn.innerText = gameMusic.muted ? '🔇' : '🔊';
+}
 
 // Account & Status Elements
 const userStatusContainer = document.getElementById('user-status-container');
@@ -68,6 +75,12 @@ const keys = {
 
 // Listen for when a key is pressed down
 window.addEventListener('keydown', (e) => {
+    // Allow pressing 'M' to mute/unmute music when not typing in an input
+    if ((e.key === 'm' || e.key === 'M') && document.activeElement.tagName !== 'INPUT') {
+        gameMusic.toggleMute();
+        updateMuteButton();
+    }
+
     // If the key pressed is one we track in our 'keys' object, set its state to true (pressed)
     if (keys.hasOwnProperty(e.key)) {
         keys[e.key] = true;
@@ -152,6 +165,10 @@ function init() {
 
     // Procedurally generate the initial set of platforms going upwards
     generateLevel();
+
+    // Start background music when the game starts
+    updateMuteButton();
+    gameMusic.start();
 
     // Kick off the main game loop
     gameLoop();
@@ -281,6 +298,9 @@ function endGame() {
     // Set flag to stop the game loop from updating logic
     isGameOver = true;
 
+    // Stop the background music
+    gameMusic.stop();
+
     // Show the Game Over screen and hide the in-game UI
     gameOverScreen.classList.remove('hidden');
     gameUi.classList.add('hidden');
@@ -304,7 +324,7 @@ function endGame() {
             rankingFeedback.classList.remove('hidden');
         }
 
-        fetch('/api/scores', {
+        fetch(`${window.API_BASE_URL}/api/scores`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name: username, score: score })
@@ -466,11 +486,21 @@ restartBtn.addEventListener('click', () => {
 
 // When the 'Menu' button is clicked on the Game Over screen
 menuBtn.addEventListener('click', () => {
+    gameMusic.stop();
     gameOverScreen.classList.add('hidden'); // Hide game over screen
     // Load the previous score from local storage to display on the menu
     prevScoreDisplay.innerText = localStorage.getItem('gravityPrevScore') || 0;
     mainMenu.classList.remove('hidden'); // Show the main menu screen
 });
+
+// Toggle music mute/unmute from the HUD button
+if (muteBtn) {
+    muteBtn.addEventListener('click', () => {
+        gameMusic.toggleMute();
+        updateMuteButton();
+        muteBtn.blur();
+    });
+}
 
 // --- Account & Auth State Management ---
 
@@ -596,7 +626,7 @@ if (registerSubmitBtn) {
         registerSubmitBtn.innerText = 'Creating...';
 
         try {
-            const res = await fetch('/api/auth/register', {
+            const res = await fetch(`${window.API_BASE_URL}/api/auth/register`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name, password })
@@ -655,7 +685,7 @@ if (connectLoginBtn) {
         connectLoginBtn.innerText = 'Connecting...';
 
         try {
-            const res = await fetch('/api/auth/login', {
+            const res = await fetch(`${window.API_BASE_URL}/api/auth/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name, password })
@@ -709,11 +739,16 @@ playBtn.addEventListener('click', () => {
 
 // ── App Entry Point ─────────────────────────────────────────────────────────
 window.onload = async () => {
+    // Silently wake up free-tier backend while player views menu or plays
+    if (window.API_BASE_URL) {
+        fetch(`${window.API_BASE_URL}/api/health`).catch(() => {});
+    }
+
     localStorage.removeItem('gravityEmail');
     const savedName = localStorage.getItem('gravityUsername');
     if (savedName) {
         try {
-            const res = await fetch(`/api/players/check/${encodeURIComponent(savedName)}`);
+            const res = await fetch(`${window.API_BASE_URL}/api/players/check/${encodeURIComponent(savedName)}`);
             const data = await res.json();
             if (data.exists) {
                 setConnectedState(savedName);
